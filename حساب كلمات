@@ -1,0 +1,224 @@
+import os
+import logging
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+from collections import Counter
+import re
+
+# إعداد logging
+
+logging.basicConfig(
+format=’%(asctime)s - %(name)s - %(levelname)s - %(message)s’,
+level=logging.INFO
+)
+logger = logging.getLogger(**name**)
+
+# الحصول على التوكن من متغير البيئة
+
+TOKEN = os.getenv(‘7778814784:AAE8HgCM0tExZG-ZLaesCEVZHGCvYbUP1y4’)
+
+if not TOKEN:
+raise ValueError(“7778814784:AAE8HgCM0tExZG-ZLaesCEVZHGCvYbUP1y4”)
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+“”“معالج أمر البدء”””
+welcome_text = “””
+👋 مرحباً بك في **بوت حساب الكلمات**!
+
+📊 هذا البوت يقوم بـ:
+✅ حساب عدد الكلمات في النص
+✅ إيجاد الكلمات المكررة وعددها
+✅ عرض إحصائيات مفصلة
+
+🔍 **كيفية الاستخدام:**
+فقط أرسل أي نص وسأقوم بتحليله على الفور!
+
+📌 **أمثلة:**
+
+- نص عادي
+- رسالة طويلة
+- قائمة من الكلمات
+
+ابدأ الآن! 🚀
+“””
+
+```
+keyboard = [
+    [InlineKeyboardButton("📖 تعليمات", callback_data='help'),
+     InlineKeyboardButton("ℹ️ معلومات", callback_data='info')]
+]
+reply_markup = InlineKeyboardMarkup(keyboard)
+
+await update.message.reply_text(
+    welcome_text,
+    reply_markup=reply_markup,
+    parse_mode='Markdown'
+)
+```
+
+async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+“”“معالج أمر المساعدة”””
+help_text = “””
+📚 **دليل الاستخدام:**
+
+1️⃣ **أرسل أي نص**
+
+- البوت سيحسب الكلمات تلقائياً
+
+2️⃣ **النتائج تتضمن:**
+
+- 📊 إجمالي عدد الكلمات
+- 🔄 الكلمات المكررة وعددها
+- 📈 إحصائيات مفصلة
+
+3️⃣ **الملاحظات:**
+
+- يتم تجاهل الفواصل والفراغات
+- يتم حساب الكلمات فقط
+- الأحرف الخاصة يتم حذفها
+
+💡 **مثال:**
+“السلام عليكم السلام”
+✅ عدد الكلمات: 2
+✅ كلمة “السلام” تكررت 2 مرات
+
+🎯 ابدأ بإرسال نص الآن!
+“””
+await update.message.reply_text(help_text, parse_mode=‘Markdown’)
+
+async def info_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+“”“معالج أمر المعلومات”””
+info_text = “””
+ℹ️ **معلومات البوت:**
+
+🤖 **اسم البوت:** Word Counter Bot
+📝 **النسخة:** 1.0
+👨‍💻 **المطور:** تم إنشاؤه باستخدام Python و Telegram Bot API
+
+✨ **الميزات:**
+• حساب دقيق للكلمات
+• كشف الكلمات المكررة
+• واجهة سهلة وسريعة
+• دعم النصوص العربية والإنجليزية
+
+🔧 **التكنولوجيا:**
+• python-telegram-bot
+• معالجة نصوص متقدمة
+
+📞 للمساعدة اضغط /help
+“””
+await update.message.reply_text(info_text, parse_mode=‘Markdown’)
+
+def clean_text(text: str) -> list:
+“”“تنظيف النص واستخراج الكلمات”””
+# إزالة الفواصل والأحرف الخاصة وترك الكلمات فقط
+# دعم العربية والإنجليزية
+words = re.findall(r’\b[\u0600-\u06FFa-zA-Z]+\b’, text)
+# تحويل لأحرف صغيرة للعد الدقيق
+words = [word.lower() for word in words]
+return words
+
+def analyze_text(text: str) -> dict:
+“”“تحليل النص وحساب الإحصائيات”””
+words = clean_text(text)
+
+```
+# عد الكلمات
+total_words = len(words)
+unique_words = len(set(words))
+
+# حساب الكلمات المكررة
+word_counts = Counter(words)
+repeated_words = {word: count for word, count in word_counts.items() if count > 1}
+
+# ترتيب الكلمات المكررة من الأكثر تكراراً
+sorted_repeated = sorted(repeated_words.items(), key=lambda x: x[1], reverse=True)
+
+return {
+    'total_words': total_words,
+    'unique_words': unique_words,
+    'repeated_words': sorted_repeated,
+    'all_words': word_counts
+}
+```
+
+async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+“”“معالج الرسائل النصية”””
+user_text = update.message.text
+
+```
+# التحقق من أن النص ليس فارغاً
+if not user_text.strip():
+    await update.message.reply_text("❌ الرجاء إرسال نص صحيح!")
+    return
+
+# تحليل النص
+analysis = analyze_text(user_text)
+
+# بناء الرسالة للرد
+response = f"""
+```
+
+📊 **نتائج التحليل:**
+
+━━━━━━━━━━━━━━━━━━
+📈 **الإحصائيات:**
+━━━━━━━━━━━━━━━━━━
+📝 إجمالي الكلمات: **{analysis[‘total_words’]}** كلمة
+🎯 الكلمات المختلفة: **{analysis[‘unique_words’]}** كلمة
+🔄 عدد الكلمات المكررة: **{len(analysis[‘repeated_words’])}** كلمات
+
+“””
+
+```
+# إذا كانت هناك كلمات مكررة
+if analysis['repeated_words']:
+    response += """━━━━━━━━━━━━━━━━━━
+```
+
+🔁 **الكلمات المكررة:**
+━━━━━━━━━━━━━━━━━━
+“””
+for word, count in analysis[‘repeated_words’]:
+response += f”• **{word}** → تكررت {count} مرات\n”
+else:
+response += “”“━━━━━━━━━━━━━━━━━━
+✅ لا توجد كلمات مكررة في النص
+━━━━━━━━━━━━━━━━━━
+“””
+
+```
+response += "\n✨ أرسل نص آخر لتحليله!"
+
+await update.message.reply_text(response, parse_mode='Markdown')
+```
+
+async def error_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+“”“معالج الأخطاء”””
+logger.error(msg=“معالج تحديث استثنائي:”, exc_info=context.error)
+
+def main() -> None:
+“”“بدء البوت”””
+# إنشاء التطبيق
+app = Application.builder().token(TOKEN).build()
+
+```
+# إضافة معالجات الأوامر
+app.add_handler(CommandHandler("start", start))
+app.add_handler(CommandHandler("help", help_command))
+app.add_handler(CommandHandler("info", info_command))
+
+# معالج الرسائل النصية
+app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+
+# معالج الأخطاء
+app.add_error_handler(error_handler)
+
+# بدء البوت
+logger.info("🚀 بدء البوت...")
+print("✅ البوت يعمل الآن! اضغط Ctrl+C للإيقاف")
+app.run_polling(allowed_updates=Update.ALL_TYPES)
+```
+
+if **name** == ‘**main**’:
+main()
